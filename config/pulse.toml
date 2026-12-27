@@ -1,0 +1,61 @@
+# Maseru Pulse - public configuration (v1.0)
+# All paths are relative to the repository root unless written as absolute paths.
+
+[paths]
+data_dir = "data"
+# Optional: read-only market-intelligence database (never written by Maseru Pulse).
+# Leave empty to disable market endpoints (they return 404 with a clear message).
+limi_db = ""
+# Optional: default evidence directory (the demo pack shipped with this repository).
+evidence_dir = "demo/evidence/demo-weekend-2026-12"
+market_seed = "seed/market-snapshot.json"
+
+[gates]
+min_cell = 10            # k-anonymity floor for any published cell
+min_confidence = 40      # confidence gate (theta) for indicator and MWEP extracts
+k_anonymity = 10         # k for MWEP transaction aggregates
+dedupe_tolerance = 0.05  # repost price proximity (dedupe)
+
+[api]
+host = "127.0.0.1"
+port = 8430
+
+[vat]
+default_rate_pct = 0.0
+
+[freshness]
+market_max_age_days = 14
+event_review_max_age_days = 7
+
+[retention]
+raw_extract_days = 730
+report_days = 730
+
+[integrity]
+cash_variance_tolerance_ls = 0
+cost_gap_fail_share = 0.25
+
+# Default tender policy. Unknown tender labels are recorded as OTHER and flagged
+# for reconciliation (for example split-tender labels like "Card+Cash").
+[tenders]
+Cash     = { kind = "CASH",    collected_at_till = true,  requires_reconciliation = false }
+Card     = { kind = "CARD",    collected_at_till = true,  requires_reconciliation = false }
+Mpesa    = { kind = "MOBILE",  collected_at_till = true,  requires_reconciliation = false }
+Packages = { kind = "PREPAID", collected_at_till = false, requires_reconciliation = true }
+
+[mwep]
+contract_version = "mwep-1.0"
+# Receipt value bands in LSL: [lower, upper) with upper null = open-ended.
+value_bands = [0, 100, 250, 500, 1000, 2500]
+
+[claims]
+# Phrases that must never appear in generated external-facing MWEP/report copy.
+forbidden_phrases = [
+  "predicts the economy",
+  "measures inflation",
+  "official statistic",
+  "authoritative measurement",
+  "guaranteed",
+  "causal",
+  "transaction prices",
+]

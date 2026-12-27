@@ -1,0 +1,15 @@
+sku,item_name,category,closing_stock_units,menu_price_lsl,stock_value_lsl,units_sold,revenue_lsl,sell_through_pct,flag
+CHAMP-750,Celebration Brut 750ml,Champagne,14,650,9100,28,18200,66.7,ok
+SPIRIT-750,Reserve Brandy 750ml,Spirits,8,380,3040,40,15200,83.3,ok
+WINE-ROSE,House Rose 750ml,Wine,16,110,1760,34,3740,68.0,ok
+WINE-RED,House Red 750ml,Wine,24,120,2880,22,2640,47.8,ok
+BEER-ZERO,Lager 0.0% 500ml,Beer,5,28,140,35,980,87.5,ok
+SNACK-NUT,Roasted Nuts 100g,Snack,6,22,132,44,968,88.0,ok
+CIDER-500,Apple Cider 500ml,Cider,30,32,960,30,960,50.0,ok
+BEER-500,Pale Lager 500ml,Beer,21,28,588,28,784,57.1,ok
+SOFT-COLA,Cola 330ml,Soft drink,7,15,105,42,630,85.7,ok
+SNACK-CHIPS,Potato Chips 125g,Snack,15,18,270,33,594,68.8,ok
+JUICE-250,Apple Juice 250ml,Juice,22,20,440,29,580,56.9,ok
+MIXER-TON,Tonic Water 200ml,Mixer,5,18,90,32,576,86.5,ok
+SOFT-LEMON,Lemonade 330ml,Soft drink,20,15,300,29,435,59.2,ok
+WATER-500,Still Water 500ml,Water,10,10,100,26,260,72.2,ok

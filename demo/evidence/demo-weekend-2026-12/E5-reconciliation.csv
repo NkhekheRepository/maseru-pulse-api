@@ -1,0 +1,14 @@
+check,value_lsl,note
+Gross sales,46547,Sum of 130 SALE receipts
+Refunds raised,1960,2 REFUND receipts recorded positive in source POS
+Net sales,44587,Gross sales less refunds
+Payments on SALE receipts,46547,Summary mode: one payment line per sale receipt
+Payments on REFUND receipts,1960,Summary mode: one payment line per refund receipt
+Total payments recorded,48507,All payment lines recorded
+Variance: payments on sales vs gross,0,Payments on sale receipts less gross sales
+Receipts - Register 1,27742,Register 1 sale receipts total
+Receipts - Register 2,18805,Register 2 sale receipts total
+Tender - Cash,17693,Cash tender net of refunds
+Tender - Card,19420,Card tender net of refunds
+Tender - Mpesa,6573,Mpesa tender net of refunds
+Tender - Packages,901,Packages tender net of refunds

@@ -1,0 +1,29 @@
+# Runtime state (never commit: local store, raw archives, generated reports)
+data/
+reports/
+*.db
+*.sqlite
+*.sqlite3
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+build/
+dist/
+
+# Secrets / local config overrides
+.env
+*.local.toml
+.secrets/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Maseru Pulse - Intelligence Console</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;0,9..40,800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --brand:#0A9B7A; --brand-strong:#07765D; --brand-deep:#05544A; --brand-soft:#E7F5F1; --brand-tint:#F3FAF8;
+  --ink:#0E1B21; --ink-2:#31444D; --muted:#64767F; --faint:#8FA0A8;
+  --line:#E3EAEC; --line-2:#D2DCDF; --canvas:#F3F5F5; --card:#FFFFFF;
+  --amber:#A86F14; --amber-soft:#FBF2E1; --red:#AE3F2C; --red-soft:#FBEBE7; --blue:#2F6382; --blue-soft:#E9F1F6;
+  --rail:#0C181D; --rail-2:#13242B;
+  --radius:14px; --radius-sm:10px;
+  --shadow:0 1px 2px rgba(14,27,33,.04),0 8px 24px -18px rgba(14,27,33,.22);
+  --shadow-hover:0 2px 4px rgba(14,27,33,.05),0 16px 34px -22px rgba(14,27,33,.30);
+  --font:'Segoe UI Variable Display','Segoe UI',system-ui,-apple-system,'Helvetica Neue',Arial,sans-serif;
+  --mono:'Cascadia Mono',Consolas,'SF Mono',monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:var(--font);background:var(--canvas);color:var(--ink);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+::selection{background:#BEE7DC}
+a{color:var(--brand-strong)}
+button{font:inherit}
+:focus-visible{outline:2px solid var(--brand);outline-offset:2px;border-radius:6px}
+
+/* ---------- shell ---------- */
+.shell{display:grid;grid-template-columns:236px minmax(0,1fr);min-height:100vh}
+.rail{position:sticky;top:0;height:100vh;background:var(--rail);color:#CBD9DE;display:flex;flex-direction:column;padding:20px 14px 16px;overflow:auto}
+.brand{display:flex;align-items:center;gap:11px;padding:2px 8px 20px}
+.brand .mark{width:36px;height:36px;border-radius:10px;background:linear-gradient(145deg,var(--brand),var(--brand-deep));display:grid;place-items:center;box-shadow:0 6px 16px -6px rgba(10,155,122,.65)}
+.brand .name{font-weight:650;font-size:15px;letter-spacing:.01em;color:#fff;line-height:1.2}
+.brand .cap{font-size:10.5px;color:#7E949D;letter-spacing:.06em;text-transform:uppercase;margin-top:2px}
+.navlabel{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#5F7680;padding:10px 10px 6px}
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav a{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:9px;color:#B9C9CF;text-decoration:none;font-size:13px;font-weight:500;transition:background .15s,color .15s}
+.nav a svg{width:16px;height:16px;stroke:#7D949E;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none;transition:stroke .15s}
+.nav a:hover{background:var(--rail-2);color:#fff}
+.nav a:hover svg{stroke:#CFE0E5}
+.nav a.active{background:rgba(10,155,122,.16);color:#fff}
+.nav a.active svg{stroke:var(--brand)}
+.nav a .dot{margin-left:auto;width:6px;height:6px;border-radius:50%;background:var(--brand);opacity:0;transition:opacity .15s}
+.nav a.active .dot{opacity:1}
+.rail-foot{margin-top:auto;padding:14px 8px 2px;border-top:1px solid #1B2E36;font-size:11.5px;color:#7E949D;display:grid;gap:6px}
+.rail-foot .row{display:flex;align-items:center;gap:7px}
+.rail-foot .status{width:7px;height:7px;border-radius:50%;background:var(--brand);box-shadow:0 0 0 3px rgba(10,155,122,.22)}
+.rail-foot .status.bad{background:#D2624E;box-shadow:0 0 0 3px rgba(210,98,78,.22)}
+
+/* ---------- topbar ---------- */
+.main{min-width:0;display:flex;flex-direction:column}
+.topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:14px;padding:13px 32px;background:rgba(243,245,245,.86);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.crumb{font-size:11.5px;color:var(--muted);letter-spacing:.02em}
+.crumb b{color:var(--ink);font-weight:600}
+.topbar .spacer{flex:1}
+.ctl{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line-2);border-radius:10px;padding:6px 10px;font-size:12.5px;color:var(--ink-2);box-shadow:0 1px 1px rgba(14,27,33,.03)}
+.ctl label{font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.ctl select{border:0;background:transparent;font:inherit;color:var(--ink);font-weight:600;padding:2px 2px;cursor:pointer;max-width:250px}
+.ctl select:focus{outline:0}
+.stamp{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:7px;white-space:nowrap}
+.pulse-dot{width:7px;height:7px;border-radius:50%;background:var(--brand);box-shadow:0 0 0 3px rgba(10,155,122,.18)}
+.iconbtn{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:10px;border:1px solid var(--line-2);background:var(--card);cursor:pointer;color:var(--ink-2);transition:background .15s,border-color .15s,transform .15s}
+.iconbtn:hover{background:var(--brand-tint);border-color:#BFE3D8}
+.iconbtn:active{transform:scale(.96)}
+.iconbtn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.iconbtn.spin svg{animation:rot .8s linear infinite}
+@keyframes rot{to{transform:rotate(360deg)}}
+.linkbtn{font-size:12px;color:var(--muted);text-decoration:none;padding:7px 10px;border-radius:9px;white-space:nowrap}
+.linkbtn:hover{color:var(--brand-strong);background:var(--brand-tint)}
+
+/* ---------- content ---------- */
+.content{padding:26px 32px 72px;max-width:1360px;width:100%}
+.page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;margin-bottom:22px}
+.page-head h1{font-size:24px;font-weight:650;letter-spacing:-.015em;margin:0}
+.page-head p{margin:5px 0 0;color:var(--muted);font-size:13px}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;font-weight:650;letter-spacing:.05em;text-transform:uppercase;padding:3px 9px;border-radius:999px;background:var(--brand-soft);color:var(--brand-strong);white-space:nowrap}
+.chip.gray{background:#EBEFF0;color:#51636C}
+.chip.amber{background:var(--amber-soft);color:var(--amber)}
+.chip.red{background:var(--red-soft);color:var(--red)}
+.chip.blue{background:var(--blue-soft);color:var(--blue)}
+.chip.solid{background:var(--brand);color:#fff}
+
+section.block{margin-bottom:30px;scroll-margin-top:76px}
+.block-head{display:flex;align-items:baseline;gap:10px;margin-bottom:12px}
+.block-head .num{font-family:var(--mono);font-size:11px;color:var(--faint);letter-spacing:.06em}
+.block-head h2{font-size:15.5px;font-weight:650;letter-spacing:-.01em;margin:0}
+.block-head .hint{font-size:12px;color:var(--muted);margin-left:auto}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.pad{padding:18px 20px}
+
+/* KPI row */
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:14px}
+.kpi{position:relative;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px 15px;box-shadow:var(--shadow);transition:box-shadow .2s,transform .2s}
+.kpi:hover{box-shadow:var(--shadow-hover);transform:translateY(-1px)}
+.kpi .k{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.kpi .v{font-size:27px;font-weight:650;letter-spacing:-.02em;margin-top:7px;font-variant-numeric:tabular-nums;line-height:1.1}
+.kpi .m{font-size:12px;color:var(--muted);margin-top:6px}
+.kpi.hero{background:linear-gradient(150deg,#0B2B2A 0%,#0A3B34 55%,#0A4A3F 100%);border-color:#0A4A3F;color:#EAF6F3}
+.kpi.hero .k{color:#93C9BC}
+.kpi.hero .v{color:#fff}
+.kpi.hero .m{color:#A9D3C8}
+.kpi.hero::after{content:"";position:absolute;inset:0;border-radius:inherit;background:radial-gradient(420px 160px at 100% 0%,rgba(10,155,122,.42),transparent 70%);pointer-events:none}
+
+/* columns */
+.cols{display:grid;gap:14px}
+.cols.c-2-1{grid-template-columns:minmax(0,1.85fr) minmax(0,1fr)}
+.cols.c-1-1{grid-template-columns:repeat(2,minmax(0,1fr))}
+.cols + .cols{margin-top:14px}
+.card-title{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.card-title h3{font-size:13.5px;font-weight:650;margin:0}
+.card-title .sub{font-size:11.5px;color:var(--muted)}
+
+/* chart */
+.chart{width:100%;height:auto;display:block}
+.chart .grid{stroke:#EDF2F3;stroke-width:1}
+.chart .axis{font-size:10.5px;fill:var(--faint);font-family:var(--font)}
+.chart .bar{fill:#9FD9C9;transition:fill .15s}
+.chart .bar:hover{fill:var(--brand)}
+.chart .bar.top{fill:var(--brand)}
+.chart-note{font-size:11.5px;color:var(--muted);margin-top:8px}
+
+/* ring */
+.ringwrap{display:flex;align-items:center;gap:20px}
+.ring{position:relative;width:128px;height:128px;flex:none}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .track{fill:none;stroke:#E9EFF0;stroke-width:11}
+.ring .val{fill:none;stroke:var(--brand);stroke-width:11;stroke-linecap:round;transition:stroke-dashoffset .9s cubic-bezier(.2,.7,.2,1)}
+.ring .center{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.ring .center .n{font-size:25px;font-weight:650;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1}
+.ring .center .g{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-top:4px}
+.ringside{min-width:0;display:grid;gap:8px}
+.ringside .grade{font-size:14px;font-weight:650}
+.ringside .lbl{font-size:12px;color:var(--muted)}
+.statline{display:flex;gap:6px;flex-wrap:wrap;margin-top:2px}
+
+/* tender & category bars */
+.mix{display:grid;gap:11px}
+.mixrow{display:grid;grid-template-columns:112px minmax(0,1fr) 96px 50px;align-items:center;gap:14px;font-size:12.5px}
+.mixrow .nm{font-weight:600;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mixrow .track{height:8px;border-radius:5px;background:#EEF3F4;overflow:hidden}
+.mixrow .fill{height:100%;border-radius:5px;background:linear-gradient(90deg,var(--brand),#3FBFA2);min-width:3px;transition:width .7s cubic-bezier(.2,.7,.2,1)}
+.mixrow .fill.alt{background:linear-gradient(90deg,#5B8FA8,#8FB9CC)}
+.mixrow .amt{text-align:right;font-variant-numeric:tabular-nums;color:var(--ink-2);white-space:nowrap}
+.mixrow .pc{text-align:right;font-variant-numeric:tabular-nums;color:var(--muted)}
+
+/* indicator grid */
+.indgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(228px,1fr));gap:12px}
+.ind{background:var(--card);border:1px solid var(--line);border-radius:var(--radius-sm);padding:13px 15px;transition:box-shadow .2s,transform .2s}
+.ind:hover{box-shadow:var(--shadow-hover);transform:translateY(-1px)}
+.ind .top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ind .id{font-family:var(--mono);font-size:10px;color:var(--faint);letter-spacing:.04em}
+.ind .nm{font-size:11.5px;color:var(--muted);font-weight:600;letter-spacing:.03em;text-transform:uppercase;margin-top:8px}
+.ind .val{font-size:19px;font-weight:650;letter-spacing:-.01em;margin:3px 0 4px;font-variant-numeric:tabular-nums}
+.ind .basis{font-size:11.5px;color:var(--muted)}
+
+/* tables */
+.tbl-wrap{overflow-x:auto;margin:0 -4px}
+table.t{width:100%;border-collapse:collapse;font-size:12.8px}
+table.t th{text-align:left;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:650;padding:8px 10px;border-bottom:1px solid var(--line-2);white-space:nowrap}
+table.t td{padding:10px 10px;border-bottom:1px solid var(--line);vertical-align:top;color:var(--ink-2)}
+table.t tr:last-child td{border-bottom:0}
+table.t td.n,table.t th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+table.t tbody tr.clickable{cursor:pointer;transition:background .12s}
+table.t tbody tr.clickable:hover{background:var(--brand-tint)}
+table.t tbody tr.selected{background:var(--brand-tint)}
+table.t tbody tr.selected td:first-child{box-shadow:inset 3px 0 0 var(--brand)}
+.cell-strong{color:var(--ink);font-weight:600}
+.cell-sub{font-size:11.5px;color:var(--muted);margin-top:1px}
+.findings td:first-child{width:40px;font-family:var(--mono);font-size:11px;color:var(--faint)}
+.status{display:inline-flex;align-items:center;gap:6px;font-size:10.5px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;padding:3px 8px;border-radius:6px}
+.status::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.status.PASS{background:var(--brand-soft);color:var(--brand-strong)}
+.status.WARN{background:var(--amber-soft);color:var(--amber)}
+.status.FAIL{background:var(--red-soft);color:var(--red)}
+.status.INFO{background:#EDF1F2;color:#5C6E77}
+
+/* coverage */
+.covlist{display:grid;gap:2px}
+.covitem{display:flex;align-items:flex-start;gap:11px;padding:9px 2px;border-bottom:1px solid var(--line)}
+.covitem:last-child{border-bottom:0}
+.covitem .ic{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;flex:none;margin-top:1px}
+.covitem .ic.ok{background:var(--brand-soft);color:var(--brand-strong)}
+.covitem .ic.no{background:var(--red-soft);color:var(--red)}
+.covitem .ic svg{width:11px;height:11px;stroke:currentColor;stroke-width:2.6;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.covitem b{font-size:12.8px;font-weight:600;color:var(--ink)}
+.covitem .d{font-size:12px;color:var(--muted)}
+.covbar{height:7px;border-radius:5px;background:#EEF3F4;overflow:hidden;margin:10px 0 6px}
+.covbar > span{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,var(--brand),#49C3A6)}
+
+/* market */
+.banner{display:flex;align-items:flex-start;gap:11px;padding:12px 14px;border-radius:var(--radius-sm);font-size:12.5px;margin-bottom:14px;border:1px solid}
+.banner.warn{background:var(--amber-soft);border-color:#EEDCB8;color:#6D4A10}
+.banner.ok{background:var(--brand-soft);border-color:#BFE3D8;color:#0A5C4A}
+.banner svg{width:16px;height:16px;flex:none;margin-top:1px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.mktgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.mkt{border:1px solid var(--line);border-radius:var(--radius-sm);padding:14px 15px;background:#FCFDFD}
+.mkt .cat{font-weight:650;font-size:13px;text-transform:capitalize;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.mkt .med{font-size:21px;font-weight:650;letter-spacing:-.01em;margin:7px 0 2px;font-variant-numeric:tabular-nums}
+.mkt .sub{font-size:11.5px;color:var(--muted)}
+.iqr{position:relative;height:8px;border-radius:5px;background:#EDF2F3;margin:11px 0 6px}
+.iqr .band{position:absolute;top:0;bottom:0;background:#BFE3D8;border-radius:5px}
+.iqr .iqrband{position:absolute;top:1px;bottom:1px;background:var(--brand);border-radius:4px;opacity:.85}
+.iqr .meddot{position:absolute;top:-3px;width:3px;height:14px;border-radius:2px;background:var(--ink)}
+.iqrlab{display:flex;justify-content:space-between;font-size:10.5px;color:var(--faint);font-variant-numeric:tabular-nums}
+.conf{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:11.5px;color:var(--muted)}
+.conf .meter{flex:1;height:5px;border-radius:3px;background:#EDF2F3;overflow:hidden}
+.conf .meter span{display:block;height:100%;background:var(--brand);border-radius:3px}
+
+/* mwep */
+.bands{display:grid;gap:9px}
+.bandrow{display:grid;grid-template-columns:128px minmax(0,1fr) 64px 62px;align-items:center;gap:12px;font-size:12.5px}
+.bandrow .nm{color:var(--ink-2);font-weight:600;white-space:nowrap}
+.bandrow .track{height:8px;border-radius:5px;background:#EEF3F4;overflow:hidden}
+.bandrow .fill{height:100%;border-radius:5px;background:linear-gradient(90deg,#0A9B7A,#5BC9AE);min-width:3px}
+.bandrow .n{text-align:right;font-variant-numeric:tabular-nums;color:var(--ink-2)}
+.bandrow .pc{text-align:right;font-variant-numeric:tabular-nums;color:var(--muted)}
+.bandrow.sup{color:var(--faint)}
+.bandrow.sup .track{background:repeating-linear-gradient(135deg,#EDF2F3 0 6px,#E3EAEC 6px 12px)}
+.limits{margin:0;padding-left:17px;font-size:12.3px;color:var(--muted);display:grid;gap:5px}
+.hashline{font-family:var(--mono);font-size:11.5px;color:var(--muted);word-break:break-all;background:#F7FAFA;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+
+/* tiles */
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+#int-counts .tiles{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#int-counts .tile{padding:10px 12px}
+#int-counts .tile .v{font-size:22px}
+.tile{border:1px solid var(--line);border-radius:var(--radius-sm);padding:12px 13px;background:#FCFDFD}
+.tile .k{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.tile .v{font-size:20px;font-weight:650;margin-top:3px;font-variant-numeric:tabular-nums}
+.tile .s{font-size:11.5px;color:var(--muted);margin-top:2px}
+
+/* skeleton + empty */
+.skel{border-radius:10px;background:linear-gradient(90deg,#EDF1F2 25%,#F6F8F8 50%,#EDF1F2 75%);background-size:200% 100%;animation:shim 1.3s ease-in-out infinite}
+@keyframes shim{0%{background-position:200% 0}100%{background-position:-200% 0}}
+.empty{padding:28px 20px;text-align:center;color:var(--muted);font-size:13px}
+.empty b{display:block;color:var(--ink);font-size:14.5px;margin-bottom:4px}
+.empty code{font-family:var(--mono);font-size:12px;background:#EEF3F4;border-radius:5px;padding:2px 6px}
+.foot{margin-top:36px;padding-top:18px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px 18px;font-size:11.5px;color:var(--muted)}
+.foot .sp{flex:1}
+.toast{position:fixed;right:22px;bottom:22px;background:var(--ink);color:#fff;font-size:12.5px;padding:10px 14px;border-radius:10px;box-shadow:0 12px 30px -12px rgba(0,0,0,.5);opacity:0;transform:translateY(8px);transition:opacity .25s,transform .25s;pointer-events:none;z-index:50}
+.toast.show{opacity:1;transform:none}
+
+/* offline / mobile */
+@media (max-width:1080px){
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cols.c-2-1,.cols.c-1-1{grid-template-columns:1fr}
+  .mixrow{grid-template-columns:96px minmax(0,1fr) 86px 48px}
+}
+@media (max-width:860px){
+  .shell{grid-template-columns:1fr}
+  .rail{position:sticky;top:0;z-index:30;height:auto;flex-direction:row;align-items:center;padding:10px 14px;gap:8px;overflow-x:auto}
+  .brand{padding:0 8px 0 0}
+  .brand .cap,.navlabel,.rail-foot{display:none}
+  .nav{flex-direction:row;gap:2px}
+  .nav a{white-space:nowrap;padding:7px 10px}
+  .nav a .dot{display:none}
+  .topbar{padding:10px 16px;top:57px;flex-wrap:wrap}
+  .content{padding:18px 16px 56px}
+  .page-head{flex-direction:column;align-items:flex-start}
+  .kpi .v{font-size:23px}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+
+/* ---- premium polish ---- */
+:root{
+  --bg:#F6FAF8; --bg2:#EEF6F3; --ink:#10231D; --muted:#5F726C; --soft:#7E8F89; --line:#D9E7E2; --line2:#CFE0DA;
+  --card:#FFFFFF; --card2:#FBFDFC; --brand:#0A9B7A; --brand-dark:#087A61; --brand-tint:#EAF8F3;
+  --shadow:0 1px 2px rgba(16,35,29,.04),0 10px 28px rgba(16,35,29,.05); --shadow2:0 18px 50px rgba(16,35,29,.10);
+  --r:18px;
+}
+body{font-family:"DM Sans","Avenir Next","Segoe UI",system-ui,-apple-system,sans-serif;background:
+  radial-gradient(1200px 500px at 10% -10%, rgba(10,155,122,.10), transparent 60%),
+  linear-gradient(180deg,#F7FBF9 0%, #F2F8F5 100%); color:var(--ink); letter-spacing:-.005em;}
+.rail{background:rgba(255,255,255,.78); backdrop-filter:blur(14px) saturate(120%); border-right:1px solid rgba(207,224,218,.8);}
+.brand-name{font-size:17px; letter-spacing:-.01em}
+.brand-sub{letter-spacing:.08em; text-transform:uppercase; font-size:10px}
+.nav a{border-radius:12px; margin:2px 0; transition:all .18s ease}
+.nav a:hover{background:#F2F8F6; color:var(--ink)}
+.nav a.active{background:linear-gradient(180deg,#ECF8F4,#E6F5F0); color:var(--brand-dark); box-shadow:inset 0 0 0 1px #CFE7DD}
+.topbar{background:rgba(247,251,249,.82); backdrop-filter:blur(14px) saturate(120%); border-bottom:1px solid rgba(207,224,218,.8)}
+.content{max-width:1680px; padding:28px 28px 40px}
+.page-head h1{font-size:32px; letter-spacing:-.03em; font-weight:800}
+.page-head p{font-size:14px; margin-top:6px}
+.card{border:1px solid rgba(216,232,226,.95); box-shadow:var(--shadow); border-radius:20px}
+.card.pad{padding:20px}
+.kpi{border-radius:20px; padding:20px; border:1px solid rgba(216,232,226,.95); box-shadow:var(--shadow); transition:transform .18s ease, box-shadow .18s ease}
+.kpi:hover{transform:translateY(-2px); box-shadow:var(--shadow2)}
+.kpi .v{font-size:34px; letter-spacing:-.03em; font-weight:800}
+.kpi.hero{background:linear-gradient(135deg,#0C8E73 0%, #0FA882 45%, #18B28D 100%); border:0; box-shadow:0 18px 40px rgba(10,155,122,.28)}
+.kpi.hero .v{font-size:40px}
+.kpi .k{font-size:11px; letter-spacing:.08em; text-transform:uppercase; font-weight:700}
+.block-head{margin:28px 0 14px}
+.block-head h2{font-size:20px; letter-spacing:-.02em}
+.block-head .num{background:#ECF7F3; border:1px solid #D5EAE3; border-radius:10px; padding:5px 8px}
+.statline .chip,.chip{border-radius:999px; padding:6px 10px; font-weight:700}
+.ctl{background:#fff; border:1px solid var(--line); border-radius:12px; box-shadow:0 1px 2px rgba(16,35,29,.03)}
+.ctl select{min-width:140px}
+.linkbtn,.iconbtn{border-radius:12px}
+table.t th{font-size:10px; letter-spacing:.08em; text-transform:uppercase; color:#6A7C76; padding:12px 10px}
+table.t td{padding:13px 10px}
+table.t tbody tr:hover{background:#F7FBFA}
+.mkt{border-radius:18px; box-shadow:var(--shadow)}
+.mkt .med{font-size:30px; letter-spacing:-.02em}
+.ind{border-radius:18px; box-shadow:var(--shadow)}
+.ring .n{font-size:28px; font-weight:800}
+.empty{border-radius:16px; background:linear-gradient(180deg,#FBFDFC,#F6FAF8)}
+@media (max-width:1100px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:700px){.kpis{grid-template-columns:1fr}.page-head h1{font-size:26px}.content{padding:18px}}
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="rail" aria-label="Sections">
+    <div class="brand">
+      <div class="mark" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 13h4l2.5-7 4 13 2.5-8 2 2h5"/></svg>
+      </div>
+      <div><div class="name">Maseru Pulse</div><div class="cap">Intelligence console</div></div>
+    </div>
+    <div class="navlabel">Workspace</div>
+    <nav class="nav" id="nav">
+      <a href="#overview" data-sec="overview"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Overview<span class="dot"></span></a>
+      <a href="#indicators" data-sec="indicators"><svg viewBox="0 0 24 24"><path d="M3 17l5-6 4 3 5-8 4 4"/><path d="M3 21h18"/></svg>Indicators<span class="dot"></span></a>
+      <a href="#events" data-sec="events"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Events<span class="dot"></span></a>
+      <a href="#integrity" data-sec="integrity"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>Integrity<span class="dot"></span></a>
+      <a href="#market" data-sec="market"><svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16"/><path d="M8 15l3-4 3 2 4-6"/></svg>Market<span class="dot"></span></a>
+      <a href="#mwep" data-sec="mwep"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9s1.3-6.4 3.8-9z"/></svg>MWEP<span class="dot"></span></a>
+      <a href="#provenance" data-sec="provenance"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.5 6h7M6 8.5v3a3 3 0 003 3h6.5"/></svg>Provenance<span class="dot"></span></a>
+    </nav>
+    <div class="rail-foot">
+      <div class="row"><span class="status" id="rail-dot"></span><span id="rail-audit">Checking audit chain…</span></div>
+      <div class="row" id="rail-ver">Maseru Pulse v1.0</div>
+      <div class="row">Read-only · aggregates only</div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="crumb">Maseru Pulse <span aria-hidden="true">/</span> <b id="crumb">Overview</b></div>
+      <div class="spacer"></div>
+      <div class="ctl">
+        <label for="event-select">Event</label>
+        <select id="event-select" aria-label="Select event"></select>
+      </div>
+      <div class="stamp"><span class="pulse-dot" aria-hidden="true"></span><span id="stamp">Loading…</span></div>
+      <button class="iconbtn" id="refresh" type="button" aria-label="Refresh data" title="Refresh data">
+        <svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 10-2.3 6.3"/><path d="M20 4v7h-7"/></svg>
+      </button>
+      <a class="linkbtn" href="/api/docs" target="_blank" rel="noopener">API docs ↗</a>
+    </header>
+
+    <main class="content">
+      <div class="page-head">
+        <div>
+          <h1 id="page-title">Commerce intelligence</h1>
+          <p id="page-sub">Loading store…</p>
+        </div>
+        <div id="page-chips" class="statline"></div>
+      </div>
+
+      <!-- 01 OVERVIEW -->
+      <section class="block" id="overview">
+        <div class="block-head"><span class="num">01</span><h2>Overview</h2><span class="hint" id="ov-hint"></span></div>
+        <div class="kpis" id="portfolio-kpis" style="margin-bottom:14px">
+          <div class="skel" style="height:104px"></div><div class="skel" style="height:104px"></div>
+          <div class="skel" style="height:104px"></div><div class="skel" style="height:104px"></div>
+        </div>
+        <div class="cols c-1-1" style="margin-bottom:14px">
+          <div class="card pad">
+            <div class="card-title"><h3>Best performing items</h3><span class="sub" id="top-items-sub">across selected event</span></div>
+            <div class="tbl-wrap"><table class="t"><thead><tr><th>#</th><th>Item</th><th>Category</th><th class="n">Units</th><th class="n">Revenue</th><th class="n">Share</th></tr></thead><tbody id="top-items-body"><tr><td colspan="6" class="cell-sub">Loading...</td></tr></tbody></table></div>
+          </div>
+          <div class="card pad">
+            <div class="card-title"><h3>Event performance</h3><span class="sub">all events in store</span></div>
+            <div class="tbl-wrap"><table class="t"><thead><tr><th>Event</th><th>Client</th><th class="n">Gross</th><th class="n">Net</th><th class="n">Receipts</th><th class="n">Integrity</th></tr></thead><tbody id="event-perf-body"><tr><td colspan="6" class="cell-sub">Loading...</td></tr></tbody></table></div>
+          </div>
+        </div>
+        <div class="card-title" style="margin:0 0 10px 2px"><h3 style="font-size:14px;color:var(--muted);font-weight:700">Selected event detail</h3><span class="sub" id="sel-detail-sub"></span></div>
+        <div class="kpis" id="kpis">
+          <div class="skel" style="height:104px"></div><div class="skel" style="height:104px"></div>
+          <div class="skel" style="height:104px"></div><div class="skel" style="height:104px"></div>
+        </div>
+        <div class="cols c-2-1">
+          <div class="card pad">
+            <div class="card-title"><h3>Revenue by hour (SAST)</h3><span class="sub" id="chart-sub"></span></div>
+            <div id="hourly"><div class="skel" style="height:220px"></div></div>
+          </div>
+          <div class="card pad">
+            <div class="card-title"><h3>Transaction integrity</h3><span class="sub" id="ring-sub"></span></div>
+            <div class="ringwrap" id="ringwrap"><div class="skel" style="height:128px;width:128px;border-radius:50%"></div></div>
+          </div>
+        </div>
+        <div class="cols c-1-1">
+          <div class="card pad">
+            <div class="card-title"><h3>Tender mix</h3><span class="sub">share of payments on sales</span></div>
+            <div class="mix" id="tender-mix"></div>
+          </div>
+          <div class="card pad">
+            <div class="card-title"><h3>Category mix</h3><span class="sub">share of gross sales</span></div>
+            <div class="mix" id="category-mix"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 02 INDICATORS -->
+      <section class="block" id="indicators">
+        <div class="block-head"><span class="num">02</span><h2>Intelligence indicators</h2><span class="hint" id="ind-hint"></span></div>
+        <div class="indgrid" id="ind-grid"><div class="skel" style="height:110px"></div><div class="skel" style="height:110px"></div><div class="skel" style="height:110px"></div><div class="skel" style="height:110px"></div></div>
+        <div class="cols c-1-1" style="margin-top:14px">
+          <div class="card pad">
+            <div class="card-title"><h3>Data coverage</h3><span class="sub" id="cov-sub"></span></div>
+            <div id="coverage"></div>
+          </div>
+          <div class="card pad">
+            <div class="card-title"><h3>Ticket value bands</h3><span class="sub" id="band-sub"></span></div>
+            <div class="bands" id="value-bands"></div>
+            <p class="chart-note">Cells below k are suppressed; complementary suppression protects a lone suppressed cell from being derived.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 03 EVENTS -->
+      <section class="block" id="events">
+        <div class="block-head"><span class="num">03</span><h2>Events</h2><span class="hint" id="ev-hint"></span></div>
+        <div class="card pad">
+          <div class="tbl-wrap">
+            <table class="t" id="events-table">
+              <thead><tr><th>Event</th><th>Client</th><th>Dates (SAST)</th><th class="n">Receipts</th><th class="n">Gross</th><th class="n">Net</th><th>Integrity</th><th>Status</th></tr></thead>
+              <tbody id="ev-body"><tr><td colspan="8"><div class="skel" style="height:44px"></div></td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 04 INTEGRITY -->
+      <section class="block" id="integrity">
+        <div class="block-head"><span class="num">04</span><h2>Transaction integrity</h2><span class="hint" id="int-hint"></span></div>
+        <div class="card pad">
+          <div class="cols c-2-1" style="margin-bottom:6px">
+            <div id="int-summary"><div class="skel" style="height:64px"></div></div>
+            <div id="int-counts"><div class="skel" style="height:64px"></div></div>
+          </div>
+          <div class="tbl-wrap">
+            <table class="t findings" id="int-table">
+              <thead><tr><th>#</th><th>Control</th><th>Status</th><th>Finding</th></tr></thead>
+              <tbody id="int-body"><tr><td colspan="4"><div class="skel" style="height:44px"></div></td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 05 MARKET -->
+      <section class="block" id="market">
+        <div class="block-head"><span class="num">05</span><h2>Market intelligence</h2><span class="hint" id="mkt-hint"></span></div>
+        <div id="mkt-banner"></div>
+        <div class="mktgrid" id="mkt-grid"><div class="skel" style="height:170px"></div><div class="skel" style="height:170px"></div><div class="skel" style="height:170px"></div></div>
+        <p class="chart-note" id="mkt-note"></p>
+      </section>
+
+      <!-- 06 MWEP -->
+      <section class="block" id="mwep">
+        <div class="block-head"><span class="num">06</span><h2>MWEP aggregate brief</h2><span class="hint" id="mwep-hint"></span>
+          <div class="ctl" style="margin-left:auto"><label for="mwep-period">Period</label><select id="mwep-period" aria-label="Select MWEP period"></select></div>
+        </div>
+        <div class="card pad" id="mwep-body">
+          <div class="skel" style="height:180px"></div>
+        </div>
+      </section>
+
+      <!-- 07 PROVENANCE -->
+      <section class="block" id="provenance">
+        <div class="block-head"><span class="num">07</span><h2>Provenance &amp; governance</h2><span class="hint" id="prov-hint"></span></div>
+        <div class="kpis" id="prov-tiles" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+          <div class="skel" style="height:86px"></div><div class="skel" style="height:86px"></div>
+          <div class="skel" style="height:86px"></div><div class="skel" style="height:86px"></div>
+        </div>
+        <div class="cols c-2-1">
+          <div class="card pad">
+            <div class="card-title"><h3>Lineage</h3><span class="sub">every derived product is hashed and traced</span></div>
+            <div class="tbl-wrap">
+              <table class="t">
+                <thead><tr><th>Output</th><th>Reference</th><th>Pipeline</th><th>SHA-256</th><th>Commit</th><th>Generated (UTC)</th></tr></thead>
+                <tbody id="lin-body"><tr><td colspan="6"><div class="skel" style="height:44px"></div></td></tr></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="card pad">
+            <div class="card-title"><h3>Controls</h3><span class="sub">policy summary</span></div>
+            <div id="policy-body"></div>
+          </div>
+        </div>
+      </section>
+
+      <div class="foot">
+        <span>Maseru Pulse v1.0 · Nkhekhe Innovations</span>
+        <span class="sp"></span>
+        <span>Aggregates only — no row-level transaction data is served</span>
+        <span>Asking prices are not sale prices</span>
+      </div>
+    </main>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtM = ls => ls == null ? '—' : 'M' + (ls / 100).toLocaleString('en-LS', {maximumFractionDigits: 0});
+const fmtM2 = ls => ls == null ? '—' : 'M' + (ls / 100).toLocaleString('en-LS', {minimumFractionDigits: 0, maximumFractionDigits: 2});
+const fmtLsl = v => v == null ? '—' : 'M' + Number(v).toLocaleString('en-LS', {maximumFractionDigits: 0});
+const fmtInt = n => n == null ? '—' : Number(n).toLocaleString('en-LS');
+const shortDate = s => s ? String(s).slice(0, 10) : '—';
+const timeShort = s => s ? String(s).slice(11, 16) : '';
+
+const state = { events: [], eventId: null, meta: null, selected: null, mwep: null, mwepOutputs: [], mwepPeriod: null, market: null, ontology: null, lineage: null, policy: null, approvals: [] };
+
+function toast(msg){ const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast._h); toast._h = setTimeout(() => t.classList.remove('show'), 2200); }
+async function api(url){ const r = await fetch(url, {cache: 'no-store'}); if (!r.ok) return null; try { return await r.json(); } catch { return null; } }
+
+/* ---------------- charts ---------------- */
+function hourlyChart(hourly){
+  if (!hourly || !hourly.length) return '<div class="empty"><b>No hourly trading data</b>No SALE receipts recorded for this event.</div>';
+  const W = 720, H = 236, L = 52, R = 14, T = 14, B = 34;
+  const pw = W - L - R, ph = H - T - B;
+  const max = Math.max(...hourly.map(h => h.revenue_ls), 1);
+  const top = Math.ceil(max / 5000) * 5000 || max;
+  const bw = pw / hourly.length;
+  const barW = Math.max(10, Math.min(34, bw * 0.58));
+  const ticks = [0, .25, .5, .75, 1].map(f => f * top);
+  let g = '';
+  ticks.forEach(t => {
+    const y = T + ph - (t / top) * ph;
+    g += `<line class="grid" x1="${L}" x2="${W - R}" y1="${y}" y2="${y}"/>`;
+    const lbl = t === 0 ? 'M0' : 'M' + Math.round(t / 100).toLocaleString('en-LS');
+    g += `<text class="axis" x="${L - 8}" y="${y + 3.5}" text-anchor="end">${lbl}</text>`;
+  });
+  const step = hourly.length > 14 ? Math.ceil(hourly.length / 12) : 1;
+  let bars = '';
+  hourly.forEach((h, i) => {
+    const x = L + i * bw + (bw - barW) / 2;
+    const bh = Math.max(2, (h.revenue_ls / top) * ph);
+    const y = T + ph - bh;
+    const isPeak = h.revenue_ls === max;
+    bars += `<rect class="bar${isPeak ? ' top' : ''}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${bh.toFixed(1)}" rx="4"><title>${esc(h.hour)} SAST · ${fmtM(h.revenue_ls)} · ${h.receipts} receipt${h.receipts === 1 ? '' : 's'}</title></rect>`;
+    if (i % step === 0) bars += `<text class="axis" x="${(x + barW / 2).toFixed(1)}" y="${H - 12}" text-anchor="middle">${esc(h.hour.replace(':00', ''))}</text>`;
+  });
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Revenue by hour bar chart">${g}${bars}</svg>`;
+}
+
+function ringSvg(score, grade){
+  const r = 52, c = 2 * Math.PI * r, off = c * (1 - Math.max(0, Math.min(100, score)) / 100);
+  const color = score >= 78 ? '#0A9B7A' : score >= 55 ? '#C08A26' : '#B4432F';
+  return `<div class="ring" role="img" aria-label="Integrity score ${score} out of 100, grade ${esc(grade)}">
+    <svg viewBox="0 0 128 128"><circle class="track" cx="64" cy="64" r="${r}"/>
+    <circle class="val" cx="64" cy="64" r="${r}" stroke="${color}" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}"/></svg>
+    <div class="center"><div class="n">${score}</div><div class="g">Grade ${esc(grade)}</div></div></div>`;
+}
+
+function mixBars(rows, nameKey, valKey, shareKey, alt){
+  if (!rows || !rows.length) return '<div class="empty">No data for this event.</div>';
+  const max = Math.max(...rows.map(r => r[valKey]), 1);
+  return rows.map((r, i) => `<div class="mixrow"><div class="nm" title="${esc(r[nameKey])}">${esc(r[nameKey])}</div>
+    <div class="track"><div class="fill${alt && i > 0 ? ' alt' : ''}" style="width:${Math.max(1.5, (r[valKey] / max) * 100).toFixed(1)}%"></div></div>
+    <div class="amt">${fmtM(r[valKey])}</div><div class="pc">${Number(r[shareKey]).toFixed(1)}%</div></div>`).join('');
+}
+
+/* ---------------- renderers ---------------- */
+function renderPortfolio(){
+  const evs = state.events || [];
+  const gross = evs.reduce((a,e)=>a + ((e.kpis&&e.kpis.gross_ls)||0),0);
+  const net = evs.reduce((a,e)=>a + ((e.kpis&&e.kpis.net_ls)||0),0);
+  const receipts = evs.reduce((a,e)=>a + ((e.kpis&&e.kpis.receipts_count)||0),0);
+  const units = evs.reduce((a,e)=>a + ((e.kpis&&e.kpis.units)||0),0);
+  const best = evs.slice().sort((a,b)=>((b.kpis&&b.kpis.gross_ls)||0)-((a.kpis&&a.kpis.gross_ls)||0))[0];
+  const cards = [];
+  cards.push(`<div class="kpi hero"><div class="k"><span>Total equity (gross)</span><span class="chip" style="background:rgba(255,255,255,.12);color:#BFE6DB">All events</span></div><div class="v">${fmtM(gross)}</div><div class="m">${evs.length} event${evs.length===1?'':'s'} · net ${fmtM(net)}</div></div>`);
+  cards.push(`<div class="kpi"><div class="k">Total receipts</div><div class="v">${fmtInt(receipts)}</div><div class="m">${fmtInt(units)} units sold across portfolio</div></div>`);
+  cards.push(`<div class="kpi"><div class="k">Best performing event</div><div class="v" style="font-size:20px;line-height:1.2">${esc(best ? best.name : '—')}</div><div class="m">${best ? fmtM(best.kpis.gross_ls) + ' gross · ' + fmtInt(best.kpis.sales_count) + ' sales' : 'No events'}</div></div>`);
+  const sales = evs.reduce((a,e)=>a + ((e.kpis&&e.kpis.sales_count)||0),0);
+  const avg = sales ? Math.round(gross / sales) : 0;
+  cards.push(`<div class="kpi"><div class="k">Portfolio avg ticket</div><div class="v">${fmtM2(avg)}</div><div class="m">weighted across all sale receipts</div></div>`);
+  $('portfolio-kpis').innerHTML = cards.join('');
+  $('event-perf-body').innerHTML = evs.length ? evs.map(e => {
+    const k=e.kpis||{}; const integ = e.integrity ? `${e.integrity.score} (${esc(e.integrity.grade)})` : '—';
+    const sel = e.id===state.eventId;
+    return `<tr class="${sel?'selected':''} clickable" data-event="${esc(e.id)}"><td class="cell-strong">${esc(e.name)}</td><td>${esc(e.client||'—')}</td><td class="n">${fmtM(k.gross_ls||0)}</td><td class="n">${fmtM(k.net_ls||0)}</td><td class="n">${fmtInt(k.receipts_count||0)}</td><td>${integ}</td></tr>`;
+  }).join('') : '<tr><td colspan="6" class="cell-sub">No events.</td></tr>';
+  $('event-perf-body').querySelectorAll('tr[data-event]').forEach(tr=>{
+    const go=()=>selectEvent(tr.getAttribute('data-event'));
+    tr.addEventListener('click',go); tr.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}});
+  });
+}
+
+async function renderTopItems(){
+  const res = await api('/api/v1/top-items?limit=10');
+  const items = (res && res.items) || [];
+  $('top-items-sub').textContent = res ? `top ${items.length} by revenue · all events` : 'unavailable';
+  $('top-items-body').innerHTML = items.length ? items.map((it,i)=>`<tr><td class="n">${i+1}</td><td class="cell-strong">${esc(it.name)}</td><td>${esc(it.category||'—')}</td><td class="n">${fmtInt(it.units_sold)}</td><td class="n">${fmtM(it.revenue_ls)}</td><td class="n">${Number(it.share_pct).toFixed(1)}%</td></tr>`).join('') : '<tr><td colspan="6" class="cell-sub">No item sales.</td></tr>';
+}
+
+function renderHeader(){
+  const ev = state.events.find(e => e.id === state.eventId);
+  const n = (state.events||[]).length;
+  $('page-sub').textContent = ev
+    ? `Portfolio: ${n} event${n===1?'':'s'} · Selected: ${ev.name} · ${shortDate(ev.starts_at_sast)} to ${shortDate(ev.ends_at_sast)} · ${ev.venue || ev.region || 'Maseru'}`
+    : 'No event loaded yet';
+  const chips = [];
+  if (ev) {
+    chips.push('<span class="chip blue">Event data</span>');
+    if (ev.integrity) chips.push(`<span class="chip ${ev.integrity.score >= 78 ? '' : 'amber'}">Integrity ${ev.integrity.score} · ${esc(ev.integrity.grade)}</span>`);
+  }
+  chips.push('<span class="chip gray">Internal · localhost</span>');
+  $('page-chips').innerHTML = chips.join('');
+}
+
+function renderOverview(ev, detail, intel){
+  if (!ev) return;
+  const k = ev.kpis;
+  const peak = intel && intel.hourly && intel.hourly.length ? intel.hourly.reduce((a, b) => a.revenue_ls > b.revenue_ls ? a : b) : null;
+  const topTender = intel && intel.tender_mix && intel.tender_mix[0];
+  const ov = [];
+  ov.push(`<div class="kpi hero"><div class="k"><span>Gross sales</span><span class="chip" style="background:rgba(255,255,255,.12);color:#BFE6DB">Sales basis</span></div><div class="v">${fmtM(k.gross_ls)}</div><div class="m">${fmtInt(k.sales_count)} SALE receipts · refunds ${fmtM(k.refunds_ls)}</div></div>`);
+  ov.push(`<div class="kpi"><div class="k">Net sales</div><div class="v">${fmtM(k.net_ls)}</div><div class="m">${fmtInt(k.refund_count)} refund${k.refund_count === 1 ? '' : 's'} netted · LSL</div></div>`);
+  ov.push(`<div class="kpi"><div class="k">Average ticket</div><div class="v">${fmtM2(k.avg_ticket_ls)}</div><div class="m">${k.sales_count ? (k.units / k.sales_count).toFixed(2) : '0'} units per sale</div></div>`);
+  ov.push(`<div class="kpi"><div class="k">Units sold</div><div class="v">${fmtInt(k.units)}</div><div class="m">${fmtInt(k.lines)} lines · ${fmtInt(k.receipts_count)} receipts total</div></div>`);
+  $('kpis').innerHTML = ov.join('');
+  $('ov-hint').textContent = peak ? `Peak hour ${peak.hour} · ${fmtM(peak.revenue_ls)} (${((peak.revenue_ls / k.gross_ls) * 100).toFixed(1)}%)` : '';
+  $('hourly').innerHTML = hourlyChart(intel ? intel.hourly : []);
+  $('chart-sub').textContent = intel && intel.hourly ? `${intel.hourly.length} trading hour${intel.hourly.length === 1 ? '' : 's'} · hover a bar` : '';
+  $('tender-mix').innerHTML = mixBars(intel ? intel.tender_mix : [], 'tender', 'sale_ls', 'share_pct', false);
+  let cats = (intel && intel.category_mix ? intel.category_mix : []).slice();
+  if (cats.length > 9) {
+    const head = cats.slice(0, 8);
+    const rest = cats.slice(8);
+    const rev = rest.reduce((a, c) => a + c.revenue_ls, 0);
+    const units = rest.reduce((a, c) => a + c.units, 0);
+    head.push({category: 'Other (' + rest.length + ')', revenue_ls: rev, units: units, share_pct: rev / k.gross_ls * 100});
+    cats = head;
+  }
+  $('category-mix').innerHTML = mixBars(cats, 'category', 'revenue_ls', 'share_pct', true);
+  // ring card
+  const lat = state.selected;
+  if (lat) {
+    $('ringwrap').innerHTML = ringSvg(lat.score, lat.grade) + `<div class="ringside"><div class="grade">Grade ${esc(lat.grade)} — ${esc(lat.grade_label)}</div><div class="lbl">${lat.passed} passed · ${lat.warned} warned · ${lat.failed} failed</div><div class="statline"><span class="status PASS">${lat.passed} pass</span><span class="status WARN">${lat.warned} warn</span><span class="status FAIL">${lat.failed} fail</span></div><div class="lbl" style="margin-top:4px">Last run ${esc(String(lat.ran_at).slice(0, 16).replace('T', ' '))} UTC</div></div>`;
+    $('ring-sub').textContent = 'weighted control score';
+  } else {
+    $('ringwrap').innerHTML = '<div class="empty" style="padding:12px"><b>Integrity not run</b>Run <code>pulse integrity</code>.</div>';
+    $('ring-sub').textContent = '';
+  }
+
+  // indicators
+  const ind = intel ? intel.indicators : [];
+  $('ind-grid').innerHTML = ind.length ? ind.map(i => {
+    const conf = String(i.confidence || '').toLowerCase();
+    const ccls = conf === 'high' ? '' : conf === 'medium' ? 'amber' : 'red';
+    return `<div class="ind"><div class="top"><span class="id">${esc(i.id)}</span><span class="chip ${ccls}">${esc(i.confidence)}</span></div>
+      <div class="nm">${esc(i.name)}</div><div class="val">${esc(i.display)}</div><div class="basis">${esc(i.basis)} · n=${esc(i.n)}</div></div>`;
+  }).join('') : '<div class="empty"><b>No indicators</b>Import evidence for this event first.</div>';
+  $('ind-hint').textContent = ind.length ? `${ind.length} indicators · internal · ${intel.event_name}` : '';
+
+  // coverage
+  if (intel && intel.coverage) {
+    $('cov-sub').textContent = `${intel.coverage.score}% covered`;
+    $('coverage').innerHTML = `<div class="covbar"><span style="width:${Math.min(100, intel.coverage.score)}%"></span></div>` +
+      intel.coverage.items.map(c => `<div class="covitem"><span class="ic ${c.ok ? 'ok' : 'no'}" aria-hidden="true">${c.ok ? '<svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>'}</span><div><b>${esc(c.name)}</b><div class="d">${esc(c.detail)}</div></div></div>`).join('');
+  }
+  // value bands
+  const bands = intel ? intel.value_bands : [];
+  if (bands && bands.length) {
+    const maxC = Math.max(...bands.map(b => b.suppressed ? 0 : b.count), 1);
+    $('band-sub').textContent = 'receipt count · k≥10';
+    $('value-bands').innerHTML = bands.map(b => b.suppressed
+      ? `<div class="bandrow sup"><div class="nm">${esc(b.label)}</div><div class="track"></div><div class="n">suppressed</div><div class="pc">—</div></div>`
+      : `<div class="bandrow"><div class="nm">${esc(b.label)}</div><div class="track"><div class="fill" style="width:${(b.count / maxC * 100).toFixed(1)}%"></div></div><div class="n">${b.count}</div><div class="pc">${fmtM(b.gross_ls)}</div></div>`).join('');
+  } else {
+    $('value-bands').innerHTML = '<div class="empty">No value-band data.</div>';
+  }
+}
+
+function renderEvents(){
+  const tb = $('ev-body');
+  if (!state.events.length) {
+    tb.innerHTML = '<tr><td colspan="8"><div class="empty"><b>No events in the store</b>Import an evidence directory with <code>pulse import-evidence --event &lt;id&gt; --dir &lt;path&gt;</code>.</div></td></tr>';
+    return;
+  }
+  $('ev-hint').textContent = `${state.events.length} event${state.events.length === 1 ? '' : 's'} · click a row to inspect`;
+  tb.innerHTML = state.events.map(e => {
+    const sel = e.id === state.eventId;
+    const integ = e.integrity ? `<span class="status ${e.integrity.score >= 78 ? 'PASS' : e.integrity.score >= 55 ? 'WARN' : 'FAIL'}">${e.integrity.score} · ${esc(e.integrity.grade)}</span>` : '<span class="status INFO">not run</span>';
+    return `<tr class="clickable${sel ? ' selected' : ''}" data-event="${esc(e.id)}" tabindex="0" role="button" aria-label="Inspect ${esc(e.name)}">
+      <td><div class="cell-strong">${esc(e.name)}</div><div class="cell-sub">${esc(e.id)}${sel ? ' · viewing' : ''}</div></td>
+      <td>${esc(e.client || '—')}</td>
+      <td>${shortDate(e.starts_at_sast)} → ${shortDate(e.ends_at_sast)}</td>
+      <td class="n">${fmtInt(e.kpis.receipts_count)}</td><td class="n">${fmtM(e.kpis.gross_ls)}</td><td class="n">${fmtM(e.kpis.net_ls)}</td>
+      <td>${integ}</td><td><span class="chip gray">${esc(e.status || '')}</span></td></tr>`;
+  }).join('');
+  tb.querySelectorAll('tr[data-event]').forEach(tr => {
+    const go = () => selectEvent(tr.getAttribute('data-event'));
+    tr.addEventListener('click', go);
+    tr.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); go(); } });
+  });
+}
+
+function renderIntegrity(lat, ev){
+  if (!lat) {
+    $('int-hint').textContent = ''; $('int-summary').innerHTML = '<div class="empty"><b>No integrity run</b>Run <code>pulse integrity --event ' + esc(state.eventId || '<id>') + '</code>.</div>';
+    $('int-counts').innerHTML = ''; $('int-body').innerHTML = '<tr><td colspan="4"><div class="empty">No findings recorded.</div></td></tr>';
+    return;
+  }
+  $('int-hint').textContent = `${ev ? ev.name : state.eventId} · ${lat.score} / 100 (${lat.grade} — ${lat.grade_label}) · run ${String(lat.ran_at).slice(0, 16).replace('T', ' ')} UTC`;
+  $('int-summary').innerHTML = `<div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap"><div><div class="cell-sub">Weighted control score</div><div style="font-size:30px;font-weight:650;letter-spacing:-.02em;font-variant-numeric:tabular-nums">${lat.score}<span style="font-size:14px;color:var(--muted);font-weight:500"> / 100</span></div></div><div><div class="cell-sub">Grade</div><div style="font-size:18px;font-weight:650">${esc(lat.grade)} — ${esc(lat.grade_label)}</div></div><div class="statline"><span class="chip gray">PASS = full weight</span><span class="chip gray">WARN = half weight</span><span class="chip gray">FAIL = 0</span></div></div>`;
+  $('int-counts').innerHTML = `<div class="tiles"><div class="tile"><div class="k">Passed</div><div class="v" style="color:var(--brand-strong)">${lat.passed}</div></div><div class="tile"><div class="k">Warned</div><div class="v" style="color:var(--amber)">${lat.warned}</div></div><div class="tile"><div class="k">Failed</div><div class="v" style="color:var(--red)">${lat.failed}</div></div></div>`;
+  $('int-body').innerHTML = lat.findings.map(f => `<tr><td>${esc(f.id)}</td><td><span class="cell-strong">${esc(f.title)}</span></td><td><span class="status ${esc(f.status)}">${esc(f.status)}</span></td><td>${esc(f.detail)}</td></tr>`).join('');
+}
+
+function renderMarket(mkt, fresh){
+  if (!mkt) {
+    $('mkt-hint').textContent = '';
+    $('mkt-banner').innerHTML = '<div class="banner warn"><svg viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/></svg><div><b>No market snapshot.</b> Run <code>pulse market sync</code> to build the gated index from the LIMI database (or the committed seed snapshot).</div></div>';
+    $('mkt-grid').innerHTML = ''; $('mkt-note').textContent = '';
+    return;
+  }
+  state.market = mkt;
+  $('mkt-hint').textContent = `capture ${shortDate(mkt.latest_capture_at)} · ${mkt.freshness_days} days old · ${mkt.deduped_rows} deduped of ${mkt.raw_rows} raw`;
+  $('mkt-banner').innerHTML = mkt.stale
+    ? `<div class="banner warn"><svg viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/></svg><div><b>Market rail is stale — ${mkt.freshness_days} days since the last capture (${shortDate(mkt.latest_capture_at)}).</b><br>Treat market context as background only. Run a fresh LIMI capture and re-sync to bring the index current.</div></div>`
+    : `<div class="banner ok"><svg viewBox="0 0 24 24"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg><div><b>Market data is current — captured ${shortDate(mkt.latest_capture_at)} (${mkt.freshness_days} days old).</b></div></div>`;
+  const cells = mkt.cells;
+  if (!cells.length) {
+    $('mkt-grid').innerHTML = '<div class="empty" style="grid-column:1/-1"><b>No publishable cells</b>Every cell is suppressed (n<10) or on hold (confidence below the gate).</div>';
+  } else {
+    $('mkt-grid').innerHTML = cells.map(c => {
+      const lo = c.p05_p95_lsl ? c.p05_p95_lsl[0] : c.iqr_lsl[0], hi = c.p05_p95_lsl ? c.p05_p95_lsl[1] : c.iqr_lsl[1];
+      const span = Math.max(hi - lo, 1);
+      const pos = v => Math.max(0, Math.min(100, ((v - lo) / span) * 100));
+      const med = pos(c.median_lsl), iq0 = pos(c.iqr_lsl[0]), iq1 = pos(c.iqr_lsl[1]);
+      return `<div class="mkt">
+        <div class="cat"><span>${esc(c.category.replace('::', ' · '))}</span>${c.at_gate ? '<span class="chip amber">On the gate</span>' : '<span class="chip">Publishable</span>'}</div>
+        <div class="med">${fmtLsl(c.median_lsl)}</div>
+        <div class="sub">median asking price · n = ${c.n} · confidence ${c.confidence}</div>
+        <div class="iqr" aria-hidden="true"><div class="band" style="left:${iq0.toFixed(1)}%;width:${Math.max(2, iq1 - iq0).toFixed(1)}%"></div><div class="iqrband" style="left:${iq0.toFixed(1)}%;width:${Math.max(1, iq1 - iq0).toFixed(1)}%"></div><div class="meddot" style="left:${med.toFixed(1)}%"></div></div>
+        <div class="iqrlab"><span>p05 ${fmtLsl(lo)}</span><span>IQR ${fmtLsl(c.iqr_lsl[0])}–${fmtLsl(c.iqr_lsl[1])}</span><span>p95 ${fmtLsl(hi)}</span></div>
+        <div class="conf"><span>Conf.</span><div class="meter"><span style="width:${Math.max(0, Math.min(100, c.confidence))}%"></span></div><span>${c.confidence}</span></div>
+      </div>`;
+    }).join('');
+  }
+  $('mkt-note').textContent = `${mkt.suppressed_cells} of ${mkt.total_cells} cells suppressed (n<10) or on hold · parity with LIMI stored dedupe table: ${mkt.parity_ok === true ? 'verified' : mkt.parity_ok === false ? 'MISMATCH' : 'n/a'} · basis: asking prices from public posts — not sale prices.`;
+}
+
+function renderMwep(mw){
+  if (!mw) {
+    $('mwep-hint').textContent = '';
+    $('mwep-body').innerHTML = '<div class="empty"><b>No MWEP output</b>Build the aggregate brief with <code>pulse mwep build</code>.</div>';
+    return;
+  }
+  state.mwep = mw;
+  const p = mw.payload || {};
+  $('mwep-hint').textContent = `period ${mw.period} · contract ${mw.contract_version} · k≥${mw.k_threshold}`;
+  const aggs = p.event_aggregates || [];
+  const a = aggs[0] || {};
+  const bands = a.value_bands || [];
+  const maxC = Math.max(...bands.map(b => b.suppressed ? 0 : b.receipts), 1);
+  const bandsHtml = bands.map(b => b.suppressed
+    ? `<div class="bandrow sup"><div class="nm">${esc(b.band)}</div><div class="track"></div><div class="n">suppressed</div><div class="pc">—</div></div>`
+    : `<div class="bandrow"><div class="nm">${esc(b.band)}</div><div class="track"><div class="fill" style="width:${Math.max(1.5, b.receipts / maxC * 100).toFixed(1)}%"></div></div><div class="n">${b.receipts}</div><div class="pc">${b.share_pct}%</div></div>`).join('');
+  const tenders = a.tender_mix || [];
+  const tHtml = tenders.length ? tenders.map(t => t.suppressed
+    ? '<tr><td class="cell-sub">suppressed cell</td><td class="n">suppressed</td><td class="n">suppressed</td><td class="n">suppressed</td></tr>'
+    : `<tr><td class="cell-strong">${esc(t.tender)}</td><td class="n">${t.receipts}</td><td class="n">${fmtM(t.amount_ls)}</td><td class="n">${t.share_pct}%</td></tr>`).join('') : '<tr><td colspan="4" class="cell-sub">No tender data.</td></tr>';
+  const mk = p.market_context || {};
+  const mktSummary = (mk.cells && mk.cells.length)
+    ? mk.cells.map(c => `<tr><td>${esc(c.category)}</td><td class="n">${c.n}</td><td class="n">${fmtLsl(c.median_lsl)}</td><td class="n">${c.confidence}</td><td>${c.at_gate ? '<span class="chip amber">On the gate</span>' : '<span class="chip">Publishable</span>'}</td></tr>`).join('')
+    : '<tr><td colspan="5" class="cell-sub">No publishable market cells.</td></tr>';
+  const appr = mw.approval;
+  const limits = (p.interpretation_limits || []).map(x => `<li>${esc(x)}</li>`).join('');
+  $('mwep-body').innerHTML = `
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px">
+      <span class="chip amber">${esc(mw.release_status || mw.status || 'pilot')}</span>
+      <span class="chip gray">k ≥ ${mw.k_threshold}</span>
+      <span class="chip gray">${mw.suppressed_cells} suppressed cells</span>
+      <span class="chip ${appr && appr.status === 'approved' ? '' : 'amber'}">${appr ? 'Approval: ' + esc(appr.status) : 'Approval: not requested — pilot use only'}</span>
+      <span class="chip gray">Generated ${esc(String(mw.generated_at).slice(0, 16).replace('T', ' '))} UTC</span>
+    </div>
+    <div class="cols c-2-1">
+      <div>
+        <div class="card-title"><h3>Ticket value bands</h3><span class="sub">receipts · suppressed below k</span></div>
+        <div class="bands">${bandsHtml || '<div class="empty">No band data.</div>'}</div>
+        <div class="card-title" style="margin-top:18px"><h3>Tender mix</h3><span class="sub">sales basis · aggregated</span></div>
+        <div class="tbl-wrap"><table class="t"><thead><tr><th>Tender</th><th class="n">Receipts</th><th class="n">Amount</th><th class="n">Share</th></tr></thead><tbody>${tHtml}</tbody></table></div>
+      </div>
+      <div>
+        <div class="card-title"><h3>Market context</h3><span class="sub">asking prices${mk.freshness_days != null ? ' · ' + mk.freshness_days + 'd old' : ''}${mk.is_stale ? ' · STALE' : ''}</span></div>
+        <div class="tbl-wrap"><table class="t"><thead><tr><th>Cell</th><th class="n">n</th><th class="n">Median</th><th class="n">Conf.</th><th>Status</th></tr></thead><tbody>${mktSummary}</tbody></table></div>
+        <div class="card-title" style="margin-top:18px"><h3>Interpretation limits</h3></div>
+        <ul class="limits">${limits}</ul>
+        <div class="card-title" style="margin-top:18px"><h3>Output digest</h3><span class="sub">SHA-256</span></div>
+        <div class="hashline">${esc(mw.payload_sha256)}</div>
+      </div>
+    </div>`;
+}
+
+async function renderProvenance(){
+  const [ont, lin, policy, appr] = await Promise.all([
+    api('/api/v1/ontology'), api('/api/v1/lineage'), api('/api/v1/governance/policy'), api('/api/v1/approvals'),
+  ]);
+  state.ontology = ont; state.lineage = lin; state.policy = policy;
+  if (ont) {
+    const by = ont.counts.by_type;
+    const tiles = Object.entries(by).filter(([, n]) => n > 0).slice(0, 8).map(([t, n]) => `<div class="tile"><div class="k">${esc(t)}</div><div class="v">${n}</div><div class="s">objects</div></div>`);
+    const chain = lin && lin.audit_chain ? lin.audit_chain : null;
+    $('prov-hint').textContent = `${ont.counts.nodes} objects · ${ont.counts.links} links · ${lin && lin.records ? lin.records.length : 0} lineage records`;
+    $('prov-tiles').innerHTML = tiles.join('') +
+      (chain ? `<div class="tile"><div class="k">Audit chain</div><div class="v" style="color:${chain.valid ? 'var(--brand-strong)' : 'var(--red)'}">${chain.valid ? 'Valid' : 'Broken'}</div><div class="s">${chain.entries} entries · hash-chained</div></div>` : '');
+  }
+  if (lin) {
+    $('lin-body').innerHTML = lin.records.slice(0, 12).map(r => `<tr><td><span class="cell-strong">${esc(r.output_type)}</span></td><td>${esc(r.output_ref)}</td><td>${esc(r.pipeline)}</td><td><code>${esc(String(r.output_sha256 || '').slice(0, 12))}…</code></td><td>${esc(r.git_commit || '—')}</td><td>${esc(String(r.generated_at || '').slice(0, 16).replace('T', ' '))}</td></tr>`).join('') || '<tr><td colspan="6" class="cell-sub">No lineage records yet.</td></tr>';
+  }
+  if (policy) {
+    const rows = [
+      ['External surface', policy.external_surface],
+      ['Row-level API', policy.row_level_api ? 'Enabled' : 'Disabled'],
+      ['k-anonymity floor', 'k ≥ ' + policy.k_anonymity_min],
+      ['Index cells', 'n ≥ ' + policy.min_cell + ' · confidence ≥ ' + policy.min_confidence],
+      ['PII stored', (policy.pii.stored_direct_identifiers || []).length ? (policy.pii.stored_direct_identifiers || []).join(', ') : 'No direct identifiers'],
+      ['Free text', 'order_ref redacted on capture'],
+      ['Claims', (policy.claims.forbidden_phrases || []).length + ' forbidden phrases scanned'],
+      ['Release gate', 'human approval required'],
+    ];
+    $('policy-body').innerHTML = rows.map(([k, v]) => `<div class="covitem"><span class="ic ok"><svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg></span><div><b>${esc(k)}</b><div class="d">${esc(v)}</div></div></div>`).join('');
+  }
+}
+
+/* ---------------- data loading ---------------- */
+async function selectEvent(id, push){
+  if (!id) return;
+  state.eventId = id;
+  const sel = $('event-select'); if (sel.value !== id) sel.value = id;
+  if (push !== false) { try { history.replaceState(null, '', '#' + id); } catch {} }
+  const ev = state.events.find(e => e.id === id) || null;
+  const [lat, intel] = await Promise.all([
+    api('/api/v1/events/' + encodeURIComponent(id) + '/integrity'),
+    api('/api/v1/events/' + encodeURIComponent(id) + '/indicators'),
+  ]);
+  state.selected = lat;
+  renderHeader();
+  renderOverview(ev, null, intel);
+  renderIntegrity(lat, ev);
+  renderEvents();
+  renderPortfolio();
+  const sub=$('sel-detail-sub'); if(sub) sub.textContent = ev ? ev.name : '';
+}
+
+async function loadMwep(preferredPeriod){
+  const list = await api('/api/v1/mwep/outputs');
+  const outs = (list && list.outputs) || [];
+  state.mwepOutputs = outs;
+  const sel = $('mwep-period');
+  sel.innerHTML = outs.map(o => `<option value="${esc(o.period)}">${esc(o.period)}</option>`).join('') || '<option value="">No MWEP output</option>';
+  const wanted = preferredPeriod || state.mwepPeriod || (outs[0] && outs[0].period);
+  if (!wanted) { state.mwep = null; renderMwep(null); return; }
+  state.mwepPeriod = wanted; sel.value = wanted;
+  const mw = await api('/api/v1/mwep/latest?period=' + encodeURIComponent(wanted)) || await api('/api/v1/mwep/latest');
+  renderMwep(mw);
+}
+
+async function refresh(showToast){
+  const btn = $('refresh'); btn.classList.add('spin'); btn.disabled = true;
+  try {
+    const [meta, evs, mkt, fresh] = await Promise.all([
+      api('/api/v1/meta'), api('/api/v1/events'), api('/api/v1/market/index'), api('/api/v1/market/freshness'),
+    ]);
+    state.meta = meta; state.events = (evs && evs.events) || [];
+    if (meta) {
+      $('rail-audit').textContent = 'Audit chain ' + (meta.audit_chain.valid ? 'valid' : 'BROKEN') + ' · ' + meta.audit_chain.entries + ' entries';
+      $('rail-dot').classList.toggle('bad', !meta.audit_chain.valid);
+    }
+    $('stamp').textContent = 'Live · ' + new Date().toLocaleTimeString('en-LS', {hour: '2-digit', minute: '2-digit', second: '2-digit'});
+    const sel = $('event-select');
+    sel.innerHTML = state.events.map(e => `<option value="${esc(e.id)}">${esc(e.name)}</option>`).join('') || '<option value="">No events</option>';
+    const wanted = state.eventId || (state.events[0] && state.events[0].id);
+    if (wanted) { state.eventId = wanted; sel.value = wanted; }
+    renderMarket(mkt, fresh);
+    renderPortfolio();
+    await loadMwep(state.mwepPeriod);
+    if (wanted) await selectEvent(wanted, false); else { renderEvents(); $('page-sub').textContent = 'No events in the store'; }
+    renderTopItems();
+    await renderProvenance();
+    if (showToast) toast('Data refreshed');
+  } catch (err) {
+    console.error(err); toast('Refresh failed - is the API running?');
+  } finally {
+    btn.classList.remove('spin'); btn.disabled = false;
+  }
+}
+
+/* ---------------- interactions ---------------- */
+$('refresh').addEventListener('click', () => refresh(true));
+$('event-select').addEventListener('change', e => { if (e.target.value) { selectEvent(e.target.value); toast('Switched event'); } });
+$('mwep-period').addEventListener('change', e => { if (e.target.value) { state.mwepPeriod = e.target.value; loadMwep(e.target.value).then(() => toast('MWEP period switched')); } });
+
+const sections = ['overview', 'indicators', 'events', 'integrity', 'market', 'mwep', 'provenance'];
+const labels = {overview: 'Overview', indicators: 'Indicators', events: 'Events', integrity: 'Integrity', market: 'Market', mwep: 'MWEP', provenance: 'Provenance'};
+document.querySelectorAll('#nav a').forEach(a => a.addEventListener('click', () => {
+  document.querySelectorAll('#nav a').forEach(x => x.classList.remove('active')); a.classList.add('active');
+  $('crumb').textContent = labels[a.dataset.sec];
+}));
+if ('IntersectionObserver' in window) {
+  const obs = new IntersectionObserver(entries => {
+    entries.forEach(en => {
+      if (en.isIntersecting) {
+        const id = en.target.id;
+        document.querySelectorAll('#nav a').forEach(x => x.classList.toggle('active', x.dataset.sec === id));
+        $('crumb').textContent = labels[id] || 'Overview';
+      }
+    });
+  }, {rootMargin: '-30% 0px -60% 0px', threshold: 0});
+  sections.forEach(s => { const el = $(s); if (el) obs.observe(el); });
+}
+const hashEvent = location.hash && location.hash.length > 1 ? decodeURIComponent(location.hash.slice(1)) : null;
+refresh(false).then(() => { if (hashEvent && state.events.some(e => e.id === hashEvent)) selectEvent(hashEvent, false); });
+</script>
+</body>
+</html>

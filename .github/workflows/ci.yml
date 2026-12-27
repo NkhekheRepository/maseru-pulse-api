@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+      - name: Install
+        run: python -m pip install -e ".[dev]"
+      - name: Tests
+        run: python -m pytest -q
+      - name: Smoke test the CLI on the demo pack
+        run: |
+          pulse init
+          pulse import-evidence --event demo-weekend-2026-12 \
+            --dir demo/evidence/demo-weekend-2026-12 \
+            --name "Demo Weekend Showcase" --client "Demo Client" \
+            --venue "Demo Venue, Maseru" --region Maseru --vat-rate 0 --closed
+          pulse integrity --event demo-weekend-2026-12
+          pulse mwep build --event demo-weekend-2026-12
+          pulse report --event demo-weekend-2026-12 --no-pdf
+          pulse master-report --no-pdf
+      - name: Check the OpenAPI spec is up to date
+        run: |
+          python - <<'PY'
+          import json, os, sys
+          sys.path.insert(0, "src")
+          os.environ["PULSE_DATA_DIR"] = "data"
+          from maseru_pulse.api import create_app
+          from maseru_pulse.config import load_settings
+          schema = create_app(load_settings()).openapi()
+          current = json.load(open("docs/openapi.json", encoding="utf-8"))
+          assert current == schema, "docs/openapi.json is out of date; regenerate it"
+          print("openapi.json matches the app")
+          PY

@@ -1,0 +1,15 @@
+sku,item_name,category,loyverse_colour,menu_price_lsl,cost_recorded
+SOFT-COLA,Cola 330ml,Soft drink,GREEN,15,6
+SOFT-LEMON,Lemonade 330ml,Soft drink,GREEN,15,6
+WATER-500,Still Water 500ml,Water,BLUE,10,4
+JUICE-250,Apple Juice 250ml,Juice,BLUE,20,9
+BEER-500,Pale Lager 500ml,Beer,YELLOW,28,13
+BEER-ZERO,Lager 0.0% 500ml,Beer,YELLOW,28,13
+CIDER-500,Apple Cider 500ml,Cider,GREEN,32,15
+MIXER-TON,Tonic Water 200ml,Mixer,GREEN,18,8
+WINE-RED,House Red 750ml,Wine,RED,120,55
+WINE-ROSE,House Rose 750ml,Wine,PINK,110,50
+SPIRIT-750,Reserve Brandy 750ml,Spirits,PURPLE,380,190
+CHAMP-750,Celebration Brut 750ml,Champagne,ORANGE,650,310
+SNACK-NUT,Roasted Nuts 100g,Snack,YELLOW,22,10
+SNACK-CHIPS,Potato Chips 125g,Snack,YELLOW,18,8
